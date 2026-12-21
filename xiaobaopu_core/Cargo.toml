@@ -1,0 +1,30 @@
+[package]
+name = "xiaobaopu_core"
+version = "0.1.0"
+edition = "2021"
+description = "小宝核心：小宝科技独立自研的本地核心库（clean-room，不包含原作者二进制与源码）"
+license = "GPL-3.0-only"
+publish = false
+
+[lib]
+name = "xiaobaopu_core"
+crate-type = ["rlib", "cdylib", "staticlib"]
+
+[dependencies]
+# 与 App 壳的 Dart binding 生成器版本保持一致；实际业务类型后续逐步增加。
+flutter_rust_bridge = "=2.13.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+roxmltree = "0.20"
+ureq = { version = "2.12", default-features = false, features = ["tls", "gzip"] }
+url = "2"
+encoding_rs = "0.8"
+scraper = "0.22"
+regex = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = "symbols"

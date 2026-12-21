@@ -1,0 +1,176 @@
+package com.fqapp.fqapp
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class ReaderSystemBarsSessionTest {
+    private class Window(var state: ReaderSystemBarsSession.State = ReaderSystemBarsSession.State(3, 1, 0)) :
+        ReaderSystemBarsSession.Window {
+        var restores = 0
+        var hides = 0
+        override fun snapshot() = state
+        override fun hide(showStatusBar: Boolean) {
+            hides++
+            state = ReaderSystemBarsSession.State(if (showStatusBar) 1 else 0, 2, state.cutoutMode?.let { 3 })
+        }
+        override fun restore(state: ReaderSystemBarsSession.State) {
+            this.state = state
+            restores++
+        }
+    }
+
+    @Test fun repeatedEntryAndFocusRestoreTheOriginalBarsAndCutoutMode() {
+        val session = ReaderSystemBarsSession()
+        val window = Window()
+        val original = window.state
+        session.attach(window)
+        session.open("reader")
+        session.open("reader")
+        assertEquals(1, window.hides)
+        window.state = original // The OS/Flutter restored bars on focus gain.
+        session.reapply()
+        assertEquals(2, window.hides)
+        assertEquals(0, window.state.visibleTypes)
+        assertEquals(3, window.state.cutoutMode)
+        session.close("reader")
+        assertEquals(original, window.state)
+        assertEquals(1, window.restores)
+        session.reapply()
+        assertEquals(original, window.state)
+    }
+
+    @Test fun statusBarToggleKeepsNavigationHiddenAndRestoresOriginalState() {
+        val session = ReaderSystemBarsSession()
+        val window = Window()
+        val original = window.state
+        session.attach(window)
+        session.open("reader", true)
+        assertEquals(1, window.state.visibleTypes)
+        session.open("reader", false)
+        assertEquals(0, window.state.visibleTypes)
+        session.open("reader", true)
+        window.state = original
+        session.reapply()
+        assertEquals(1, window.state.visibleTypes)
+        session.close("reader")
+        assertEquals(original, window.state)
+        assertEquals(1, window.restores)
+    }
+
+    @Test fun visibleStatusBarSurvivesActivityRecreation() {
+        val session = ReaderSystemBarsSession()
+        val first = Window()
+        session.attach(first)
+        session.open("reader", true)
+        session.detach()
+        assertEquals(ReaderSystemBarsSession.State(3, 1, 0), first.state)
+        val second = Window(ReaderSystemBarsSession.State(2, 0, 2))
+        session.attach(second)
+        assertEquals(1, second.state.visibleTypes)
+        session.close("reader")
+        assertEquals(ReaderSystemBarsSession.State(2, 0, 2), second.state)
+    }
+
+    @Test fun aDepartingReaderCannotRestoreOverTheNextReader() {
+        val session = ReaderSystemBarsSession()
+        val window = Window()
+        val original = window.state
+        session.attach(window)
+        session.open("old")
+        session.open("new")
+        session.close("old")
+        assertEquals(0, window.state.visibleTypes)
+        assertEquals(0, window.restores)
+        session.close("new")
+        assertEquals(original, window.state)
+    }
+
+    @Test fun activityRecreationRestoresEachWindowsOwnState() {
+        val session = ReaderSystemBarsSession()
+        val first = Window()
+        session.attach(first)
+        session.open("reader")
+        session.detach()
+        assertEquals(ReaderSystemBarsSession.State(3, 1, 0), first.state)
+        val second = Window(ReaderSystemBarsSession.State(2, 0, 2))
+        session.attach(second)
+        assertEquals(0, second.state.visibleTypes)
+        session.clear()
+        assertEquals(ReaderSystemBarsSession.State(2, 0, 2), second.state)
+    }
+
+    @Test fun closingWhileDetachedDoesNotHideBarsOnReattach() {
+        val session = ReaderSystemBarsSession()
+        session.attach(Window())
+        session.open("reader")
+        session.detach()
+        session.close("reader")
+        val next = Window()
+        session.attach(next)
+        assertEquals(ReaderSystemBarsSession.State(3, 1, 0), next.state)
+    }
+
+    private class OrientationWindow(orientation: Int = -1) : ReaderOrientationSession.Window {
+        var writes = 0
+        override var requestedOrientation = orientation
+            set(value) {
+                writes++
+                field = value
+            }
+    }
+
+    @Test fun readerOrientationRestoresTheOriginalRequestWithoutRedundantWrites() {
+        val session = ReaderOrientationSession()
+        val window = OrientationWindow(8)
+        session.attach(window)
+        session.open("reader", 8)
+        assertEquals(0, window.writes)
+        session.open("reader", 1)
+        session.open("reader", 1)
+        assertEquals(1, window.requestedOrientation)
+        assertEquals(1, window.writes)
+        session.open("reader", -1)
+        assertEquals(-1, window.requestedOrientation)
+        session.close("reader")
+        assertEquals(8, window.requestedOrientation)
+        assertEquals(3, window.writes)
+    }
+
+    @Test fun aDepartingReaderCannotReleaseTheComicOrientation() {
+        val session = ReaderOrientationSession()
+        val window = OrientationWindow()
+        session.attach(window)
+        session.open("reader", 1)
+        session.open("comic", 0)
+        session.close("reader")
+        assertEquals(0, window.requestedOrientation)
+        session.close("comic")
+        assertEquals(-1, window.requestedOrientation)
+    }
+
+    @Test fun closingDoesNotOverrideAnotherPageOrientation() {
+        val session = ReaderOrientationSession()
+        val window = OrientationWindow()
+        session.attach(window)
+        session.open("reader", 1)
+        window.requestedOrientation = 0
+        session.close("reader")
+        assertEquals(0, window.requestedOrientation)
+    }
+
+    @Test fun reattachingReplaysReaderOrientationAndRestoresEachWindow() {
+        val session = ReaderOrientationSession()
+        val first = OrientationWindow()
+        session.attach(first)
+        session.open("comic", 1)
+        session.detach()
+        assertEquals(-1, first.requestedOrientation)
+        val second = OrientationWindow(4)
+        session.attach(second)
+        assertEquals(1, second.requestedOrientation)
+        session.clear()
+        assertEquals(4, second.requestedOrientation)
+        session.attach(first)
+        assertEquals(-1, first.requestedOrientation)
+    }
+}

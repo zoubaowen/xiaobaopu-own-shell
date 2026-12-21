@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=小宝噗
+Name[zh_CN]=小宝噗
+Comment=小宝科技 · 小说、听书、短剧、漫剧、漫画聚合客户端
+Exec=/usr/bin/fqapp
+Icon=com.fqapp.fqapp
+Terminal=false
+Categories=AudioVideo;
+StartupWMClass=com.fqapp.fqapp

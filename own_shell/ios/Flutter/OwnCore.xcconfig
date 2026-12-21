@@ -1,0 +1,5 @@
+// 自研核心静态库链接配置（由 own_shell/scripts/build_ios_core.sh 产出到 ios/Frameworks/）。
+// 通过 #include 被 Debug.xcconfig / Release.xcconfig 引入，CI 与本地 Mac 都可自动链接。
+// 使用 -force_load 保证 FRB 的导出符号被整体链接；ExternalLibrary.process() 在当前进程解析它们。
+OTHER_LDFLAGS[sdk=iphoneos*] = $(inherited) -force_load "$(SRCROOT)/Frameworks/libxiaobaopu_core_device.a" -framework Security -framework SystemConfiguration -framework CoreFoundation -liconv
+OTHER_LDFLAGS[sdk=iphonesimulator*] = $(inherited) -force_load "$(SRCROOT)/Frameworks/libxiaobaopu_core_sim.a" -framework Security -framework SystemConfiguration -framework CoreFoundation -liconv

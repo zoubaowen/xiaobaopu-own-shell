@@ -1,0 +1,76 @@
+name: own_shell iOS unsigned build
+
+# 在 GitHub 免费提供的 macOS 云端 Runner 上验证独立壳 iOS 能否编译/链接。
+# 说明：
+# - 公开仓库使用 GitHub 托管 Runner 免费；私有仓库会消耗账户免费额度（macOS 按倍率计费）。
+# - 产物为未签名 Runner.app，仅用于编译验证，不能直接安装到 iPhone 或上架。
+# - 上架/真机分发需要 Apple Developer 账号与签名证书（后续可在此 workflow 增加签名步骤）。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'own_shell/**'
+      - 'xiaobaopu_core/**'
+      - '.github/workflows/own-shell-ios.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: own-shell-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-unsigned-build:
+    name: iOS 免签名编译（macOS 云端 Runner）
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          xcodebuild -showsdks | grep -E 'iphoneos|iphonesimulator' || true
+
+      - name: Setup Rust (iOS device target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Flutter pub get
+        working-directory: own_shell
+        run: flutter pub get
+
+      - name: Flutter analyze and tests
+        working-directory: own_shell
+        run: |
+          dart analyze lib test
+          flutter test --no-pub
+
+      - name: Build own core static library (iOS device slice)
+        env:
+          IOS_CORE_DEVICE_ONLY: '1'
+        run: bash own_shell/scripts/build_ios_core.sh
+
+      - name: Build iOS app (unsigned)
+        working-directory: own_shell
+        run: flutter build ios --release --no-codesign --no-pub
+
+      - name: Upload unsigned Runner.app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaobaopu-own-shell-ios-unsigned-${{ github.run_number }}
+          path: own_shell/build/ios/iphoneos/Runner.app
+          if-no-files-found: error
+          retention-days: 14

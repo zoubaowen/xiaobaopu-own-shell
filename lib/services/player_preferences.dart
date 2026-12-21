@@ -1,0 +1,141 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+class PlayerPreferences {
+  /// 视频（短剧/播放页）的全局倍速；听书使用独立键，避免听书倍速污染短剧默认速度。
+  static const _playbackRateKey = 'player_playback_rate';
+  static const _listenPlaybackRateKey = 'listen_playback_rate';
+  static const _rateSchemaKey = 'player_playback_rate_schema';
+  static const _floatingWindowKey = 'player_floating_window_enabled';
+  static const _pictureInPictureAutoEnterKey =
+      'player_picture_in_picture_auto_enter';
+
+  // These automatic entry points stay disabled even before startup cleanup,
+  // or if persistence fails. Manual PiP and both playback implementations remain.
+  static bool get floatingWindow => false;
+  static bool get pictureInPictureAutoEnter => false;
+
+  /// Overwrite legacy opt-ins on every startup; no migration marker can leave
+  /// an old true value active after a failed write or restored preferences.
+  static Future<void> disableAutomaticWindows() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = await Future.wait([
+      preferences.setBool(_floatingWindowKey, false),
+      preferences.setBool(_pictureInPictureAutoEnterKey, false),
+    ]);
+    if (saved.any((value) => !value)) {
+      throw StateError('Could not clear automatic video window preferences');
+    }
+  }
+
+  /// 官方 `player_control_panel_opt_v645.playrate_list` 的实测档位（用户设备
+  /// 官方截图 + 横屏子列表证据）：含 2x/3x，**没有 1.75x**。
+  static const playbackRates = <double>[0.75, 1, 1.25, 1.5, 2, 3];
+
+  /// 视频解码器选择（issue #92）。
+  ///
+  /// 联发科部分芯片在 Android 15 上播 HEVC + 加密内容时硬解黑屏/卡帧，且
+  /// **不抛任何错误**（androidx/media#2711、Google issue 437738589），
+  /// `setEnableDecoderFallback` 因此救不了，只能让用户手动切软解。默认仍是
+  /// 系统自动选择，不替所有设备做取舍。
+  static const _videoDecoderKey = 'player_video_decoder';
+
+  static Future<VideoDecoderPreference> loadVideoDecoder() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = preferences.getString(_videoDecoderKey);
+    return VideoDecoderPreference.values.firstWhere(
+      (value) => value.name == saved,
+      orElse: () => VideoDecoderPreference.automatic,
+    );
+  }
+
+  static Future<void> saveVideoDecoder(VideoDecoderPreference value) async {
+    final preferences = await SharedPreferences.getInstance();
+    if (!await preferences.setString(_videoDecoderKey, value.name)) {
+      throw StateError('Could not save the video decoder preference');
+    }
+  }
+
+  /// 旧版本听书与视频共用 `player_playback_rate`，听书调过速会让短剧默认变快。
+  /// 升级到拆分后的首个版本时把旧值重置为 1.0x 一次，之后用户自己选的设计档位照常保存。
+  static Future<void> resetLegacyPlaybackRateOnce() async {
+    final preferences = await SharedPreferences.getInstance();
+    if ((preferences.getInt(_rateSchemaKey) ?? 1) >= 2) return;
+    final reset = await preferences.setDouble(_playbackRateKey, 1.0);
+    if (reset) await preferences.setInt(_rateSchemaKey, 2);
+  }
+
+  static Future<double> loadPlaybackRate() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = preferences.get(_playbackRateKey);
+    return normalizePlaybackRate(saved is num ? saved.toDouble() : 1);
+  }
+
+  static Future<void> savePlaybackRate(double rate) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setDouble(_playbackRateKey, normalizePlaybackRate(rate));
+  }
+
+  /// 听书倍速：独立于视频倍速，默认 1.0x，不再沿用视频保存的档位。
+  static Future<double> loadListenPlaybackRate() async {
+    final preferences = await SharedPreferences.getInstance();
+    final saved = preferences.get(_listenPlaybackRateKey);
+    return normalizePlaybackRate(saved is num ? saved.toDouble() : 1);
+  }
+
+  static Future<void> saveListenPlaybackRate(double rate) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setDouble(
+      _listenPlaybackRateKey,
+      normalizePlaybackRate(rate),
+    );
+  }
+}
+
+/// 视频解码器偏好。
+///
+/// [automatic] 交给 ExoPlayer 自己挑（默认，硬解优先）；[software] 只在用户
+/// 明确遇到硬解异常时选用——软解对所有分辨率都更耗电，不能当默认。
+enum VideoDecoderPreference {
+  automatic('自动'),
+  hardware('硬解'),
+  software('软解');
+
+  const VideoDecoderPreference(this.label);
+
+  /// 设置项展示用文案。
+  final String label;
+}
+
+/// 解码器偏好的进程内缓存。
+///
+/// `NativePlayer.create` 在起播关键路径上，不能 `await` 读盘：等待
+/// SharedPreferences 会在插件未就绪时挂住整个起播（单元测试里直接超时）。
+/// 启动时读一次，设置页改动后再写入，`create` 只读这里的内存值。
+class DecoderPreferenceCache {
+  DecoderPreferenceCache._();
+
+  static VideoDecoderPreference current = VideoDecoderPreference.automatic;
+
+  /// 从磁盘载入；失败保持 [automatic]，不阻塞调用方。
+  static Future<void> load() async {
+    try {
+      current = await PlayerPreferences.loadVideoDecoder();
+    } catch (_) {
+      current = VideoDecoderPreference.automatic;
+    }
+  }
+
+  /// 先落盘再更新内存：写失败时内存值不变，避免界面显示已生效而播放器没变。
+  static Future<void> set(VideoDecoderPreference value) async {
+    await PlayerPreferences.saveVideoDecoder(value);
+    current = value;
+  }
+}
+
+double normalizePlaybackRate(double value) {
+  if (!value.isFinite || value <= 0) return 1;
+  return PlayerPreferences.playbackRates.reduce(
+    (best, candidate) =>
+        (candidate - value).abs() < (best - value).abs() ? candidate : best,
+  );
+}
