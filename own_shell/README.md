@@ -56,8 +56,8 @@ Dart 业务代码/页面/服务，也**不加载**原作者 `fqapi_core`；只�
 - **GitHub Actions macOS 免费 Runner 工作流**：`.github/workflows/own-shell-ios.yml`，
   在云端 macOS 上构建自研核心静态库并 `flutter build ios --release --no-codesign`，
   上传未签名 `Runner.app`（仅编译验证，不能直接装 iPhone/上架）。已在 <https://github.com/zoubaowen/xiaobaopu-own-shell>
-  用 `macos-15-intel` 实际跑通：run 50934203687，Xcode 16.4，产出 18.2 MB 未签名 `Runner.app`
-  （已打包为 `xiaobaopu-own-shell-v0.19.0-ios-unsigned.zip`）；真机仍需 Apple 开发者签名
+  用 `macos-15-intel` 实际跑通；v0.20.0 完整绿灯 run 50943712104：设备未签名 `Runner.app`（18.2 MB）
+  + 模拟器构建/安装/启动/截图全部成功。截图确认 iOS 模拟器显示「小宝噗 · 自研书架」空书架页（自研核心 FFI 初始化与本地书架 API 成功），窄屏标题不再被截断；真机仍需 Apple 开发者签名
 
 ## 构建
 

@@ -41,11 +41,13 @@
   - 构建日志：`✓ Built build/ios/iphoneos/Runner.app (18.2MB)`；Artifact：`xiaobaopu-own-shell-ios-unsigned-2`（8,009,836 字节，保留 14 天）。
   - 下载后的 `Runner.app` 已校验：`Runner` 为 Mach-O arm64（cputype 16777228），`Info.plist`：显示名 `小宝噗·自研独立版`、Bundle 名 `小宝噗`、Bundle ID `com.xiaobaokeji.xbpShell`、版本 `0.19.0 (19)`、`MinimumOSVersion 15.0`、`UIBackgroundModes ['audio']`、SDK `iphoneos18.5`。
   - 本地产物：`dist/xiaobaopu-own-shell-v0.19.0/xiaobaopu-own-shell-v0.19.0-ios-unsigned.zip`（7.5 MB，SHA-256 `c2271148c7e15117416d914e4e783f67d3e4a8e51c9705c4741e5dd41dea9627`，含 62 个条目）。
-  - 模拟器运行冒烟：run 50939003398 中 `flutter build ios --simulator --no-codesign`、`xcrun simctl boot/install/launch`、截图与上传全部成功（该 run 在收尾清理阶段被主动取消，故最终状态显示 cancelled，但上述步骤结论均为 success、Artifact 已生成）。
-    - 启动日志：`com.xiaobaokeji.xbpShell: 35589`（模拟器 UDID 719BA7E6-D62E-4C2E-9DF3-5BDDC81415B9）
-    - 截图 `ios-home.png`（750×1334）显示 iOS 模拟器中「自研书架还是空的」空书架页、导入 TXT / 导入 EPUB 按钮，说明 Flutter UI 已渲染、自研核心 FFI 初始化与 `/api/v1/local/books` 请求成功返回空列表（否则会显示错误页）。
-    - 截图暴露窄屏问题：书架 AppBar 6 个图标把标题挤成「小...」；v0.20.0 已改为窄屏保留搜索图标 +「更多」菜单，后续 run 验证。
-  - 限制：未签名产物只能证明编译/链接通过，不能直接安装到 iPhone、不能上架；真机仍需 Apple Developer 签名；模拟器冒烟只验证了首屏，听书/导入/书源等未在 iOS 上逐项操作。
+  - **v0.20.0 完整绿灯 run 50943712104**：<https://github.com/zoubaowen/xiaobaopu-own-shell/actions/runs/50943712104>，全部步骤 success（`conclusion=success`）：设备免签名包 + 模拟器构建 + 模拟器安装启动截图 + 两个 Artifact 上传。
+    - 模拟器启动日志：`com.xiaobaokeji.xbpShell: 39011`
+    - 截图 `ios-home.png`（750×1334）：书架页标题完整显示 **「小宝噗 · 自研书架」**，右侧仅搜索图标 +「更多」菜单；空书架视图与导入 TXT / 导入 EPUB 按钮正常。窄屏标题截断问题已在 iOS 模拟器验证修复。
+    - 空书架页只有在自研核心 FFI `RustLib.init(process)` + `own.init` + `/api/v1/local/books` 请求成功后才显示（失败会显示「自研核心暂不可用」错误页），因此该截图同时证明 iOS 上自研核心静态库运行时加载与本地书架读取已跑通。
+    - 本地产物：`xiaobaopu-own-shell-v0.20.0-ios-unsigned.zip`（设备未签名 `Runner.app`，7.5 MB，SHA-256 `da1f9301cc7ef028275eadf147da6957f433d25a976c7412f7a42eccef6d21ee`）；`xiaobaopu-own-shell-v0.20.0-ios-simulator.zip`（模拟器 `Runner.app` + 截图 + launch.out，64.5 MB，SHA-256 `c88cd25d17a3b1975041d4ab996762d33aa206b1ab7e1b2b557774ff294885f8`）。
+  - 早期 run 50939003398 也已完成全部步骤并产出可用截图，但在收尾阶段被主动取消（先发现 lipo 临时目录 bug 已修复），仅作为历史记录。
+  - 限制：未签名设备产物只能证明编译/链接通过，不能直接安装到 iPhone、不能上架；真机仍需 Apple Developer 签名；模拟器冒烟只验证了首屏渲染与自研核心初始化，听书发声/后台音频、导入文件、书源/OPDS、系统 TTS 语速音色等尚未在 iOS 上逐项操作验证。
 
 ## 在 Mac 上构建
 
