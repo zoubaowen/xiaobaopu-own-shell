@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'own_core_client.dart';
 import 'own_opds_page.dart';
+import 'original_online_pages.dart';
 import 'own_reader_preferences.dart';
 import 'own_shell_utils.dart';
 import 'own_sources_page.dart';
@@ -171,6 +172,12 @@ class _OwnShelfPageState extends State<OwnShelfPage> {
     );
   }
 
+  void _openOriginalOnline() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const OriginalOnlineHomePage()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // 手机窄屏：只保留搜索图标，其余入口收进「更多」菜单，避免标题被挤成「小...」。
@@ -195,6 +202,8 @@ class _OwnShelfPageState extends State<OwnShelfPage> {
               tooltip: '更多',
               onSelected: (value) {
                 switch (value) {
+                  case 'original_online':
+                    _openOriginalOnline();
                   case 'opds':
                     _openOpds();
                   case 'sources':
@@ -208,6 +217,7 @@ class _OwnShelfPageState extends State<OwnShelfPage> {
                 }
               },
               itemBuilder: (_) => const [
+                PopupMenuItem(value: 'original_online', child: Text('原作者在线书城')),
                 PopupMenuItem(value: 'opds', child: Text('在线书库（OPDS）')),
                 PopupMenuItem(value: 'sources', child: Text('书源引擎')),
                 PopupMenuItem(value: 'txt', child: Text('导入 TXT')),
@@ -216,6 +226,11 @@ class _OwnShelfPageState extends State<OwnShelfPage> {
               ],
             )
           else ...[
+            IconButton(
+              tooltip: '原作者在线书城',
+              onPressed: _openOriginalOnline,
+              icon: const Icon(Icons.explore_outlined),
+            ),
             IconButton(
               tooltip: '在线书库（OPDS）',
               onPressed: _openOpds,
@@ -282,14 +297,23 @@ class _OwnShelfPageState extends State<OwnShelfPage> {
               Text('自研书架还是空的', style: theme.textTheme.titleMedium),
               const SizedBox(height: 8),
               const Text(
-                '这是小宝噗自研独立 App 壳（clean-room），只加载小宝科技自研核心。\n'
-                '导入一本本地 TXT 或 EPUB 开始阅读。',
+                '这是小宝噗自研独立 App 壳：本地阅读/听书用自研核心，\n'
+                '原作者在线书城使用原作者 fqapi_core。\n'
+                '可以直接看原在线书城，或导入本地 TXT/EPUB。',
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 20),
               Wrap(
                 spacing: 12,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
                 children: [
+                  FilledButton.icon(
+                    key: const ValueKey('own-shell-original-online'),
+                    onPressed: _openOriginalOnline,
+                    icon: const Icon(Icons.explore_outlined),
+                    label: const Text('原作者在线书城'),
+                  ),
                   FilledButton.icon(
                     onPressed: _busy ? null : () => _importBook(epub: false),
                     icon: const Icon(Icons.text_snippet_outlined),

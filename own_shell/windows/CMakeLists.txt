@@ -78,6 +78,12 @@ if(EXISTS "${XIAOBAOPU_CORE_DLL}")
   install(FILES "${XIAOBAOPU_CORE_DLL}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
 endif()
 
+# 原作者在线核心 DLL（GPL，原 prebuilt/core 成品）：仅用于接入原在线功能，不修改原二进制。
+set(FQAPI_CORE_DLL "${CMAKE_CURRENT_SOURCE_DIR}/runner/resources/fqapi_core.dll")
+if(EXISTS "${FQAPI_CORE_DLL}")
+  install(FILES "${FQAPI_CORE_DLL}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+endif()
+
 install(TARGETS ${BINARY_NAME} RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
   COMPONENT Runtime)
 

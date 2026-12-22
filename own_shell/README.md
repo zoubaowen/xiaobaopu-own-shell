@@ -1,14 +1,20 @@
 # xbp_shell — 小宝噗自研独立 App 壳（clean-room MVP）
 
-本目录是「小宝科技」自己的独立 Flutter App 壳起点，**不引用**根目录 GPL App 壳的任何
-Dart 业务代码/页面/服务，也**不加载**原作者 `fqapi_core`；只依赖：
+本目录是「小宝科技」的独立 Flutter App 壳。**页面/业务 UI 均为自研壳代码，没有导入根目录
+GPL App 壳的页面/服务**；按用户要求（v0.21.0），独立壳的「原作者在线书城」入口重新接入了
+**原作者 `fqapi_core` 在线核心**（原 `prebuilt/core` 成品、未修改）以及复制的原作者 GPL FRB
+绑定 `lib/original_rust/`、配置/过滤器资源 `assets/original/`，因此独立壳整体按 GPL-3.0
+随附许可证分发（见 `LICENSE`），商用仍需原核心授权与内容合规。本地阅读/听书仍使用自研核心：
 
 - Flutter SDK / `material_ui`
 - 自研核心绑定 `xiaobaopu_core_bindings`（path: `../xiaobaopu_core/dart`）
 - 自研核心动态库 `xiaobaopu_core.dll`（Windows）/ `libxiaobaopu_core.so`（Android）/
   iOS 静态库 `libxiaobaopu_core.a`（需在 Mac 上构建并链接进 Runner，见 `ios/README-IOS.md`）
+- 原作者在线核心 `fqapi_core.dll`（Windows 随包 `windows/runner/resources/fqapi_core.dll`）/
+  `libfqapi_core.so`（Android `jniLibs`，由 `prebuilt/core` 复制）与 `lib/original_rust/` GPL 绑定；
+  **iOS 暂未接入原在线核心**（自研与原核心 FRB 静态符号冲突待处理）
 
-## 当前 MVP 功能（v0.20.0）
+## 当前 MVP 功能（v0.21.0）
 
 - 本地书架列表（数据来自自研核心 `/api/v1/local/books`）；支持删除本地书、按书名/作者/章节名/正文搜索（核心检索，最多 100 条，点击结果直达书籍或章节）；**书架顶部「继续阅读」**读取核心进度列表（按更新时间优先），点击直达上次章节；
   **书架按最近阅读排序**（有进度的优先，其余保持原顺序）；删除本地书时同时清理该书的
@@ -48,6 +54,11 @@ Dart 业务代码/页面/服务，也**不加载**原作者 `fqapi_core`；只�
 - 品牌图标：Android 各密度 `ic_launcher.png` 与 Windows `app_icon.ico` 已换为小宝噗品牌图标；
   Windows 文件属性 FileDescription/ProductName 为 `Xiaobaopu Own Shell`；
   Android 主 Manifest 增加 `INTERNET` 权限（书源/OPDS 在线请求在 release 构建也需要）
+- **原作者在线功能接入（v0.21.0，Windows / Android）**：独立壳同时加载原作者 `fqapi_core.dll` / `libfqapi_core.so`（原 `prebuilt/core` 成品，未修改）与复制的 GPL 绑定 `lib/original_rust/`；首页新增「原作者在线书城」入口，支持原在线推荐、搜索、详情/目录、正文阅读（`/api/v1/chapters/{id}/novel` 图文 HTML 转纯文本），并可用自研 TTS 朗读原在线正文。
+  - **Windows 已实际运行验证（v0.21.0）**：自研壳 Windows Release 打开「原作者在线书城」→ 推荐列表真实加载（封面/书名/作者/分类/简介）→ 打开《截教签到十万年》详情（作者桃枝药药、分类玄幻脑洞、561 章）→ 打开第 1 章正文成功渲染（真实在线内容，经原作者 `fqapi_core` 请求；截图见 `dist/xiaobaopu-own-shell-v0.21.0/` 的 `windows-original-online-*.webp`）。
+  - **Android 已构建 APK**：arm64/armv7 包内同时包含 `libfqapi_core.so` 与 `libxiaobaopu_core.so`，原在线核心 `.so` 通过 16KB 对齐检查；尚未真机运行验证。
+  - **iOS 上原在线核心尚未接入**（自研与原作者 FRB 静态符号冲突需单独处理）；iOS 仅保留自研本地书架与自建听书。
+  - 当前自研 UI 接入的原在线功能为：在线推荐首页、搜索、书籍详情/目录、小说正文阅读（可配自研 TTS）；原作者的短剧/漫画/听书播放器、登录评论、账号书架等原 App 页面尚未在自研 UI 中重做。
 - **手机窄屏优化（v0.20.0）**：书架页宽度小于 560 时只保留搜索图标，OPDS/书源/导入 TXT/导入 EPUB/刷新收进「更多」弹出菜单，避免 iOS 窄屏书名标题被挤成「小...」
 - **iOS 版本起点（v0.19.0 起）**：已生成 `ios/` 平台工程、品牌名 `小宝噗·自研独立版`、15 个尺寸
   品牌 AppIcon、`UIBackgroundModes=audio`、`flutter_tts` iOS 音频会话配置、
