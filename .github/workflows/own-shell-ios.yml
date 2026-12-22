@@ -75,3 +75,63 @@ jobs:
           path: own_shell/build/ios/iphoneos/Runner.app
           if-no-files-found: error
           retention-days: 14
+
+      # 以下为模拟器运行冒烟（免签名）：验证 app 能在 iOS Simulator 启动、自研核心 FFI 运行时加载、首屏渲染。
+      - name: Build own core simulator slices and XCFramework
+        run: bash own_shell/scripts/build_ios_core.sh
+
+      - name: Build iOS simulator app
+        working-directory: own_shell
+        run: flutter build ios --simulator --no-codesign --no-pub
+
+      - name: Boot simulator, launch app, capture screenshot
+        working-directory: own_shell
+        run: |
+          set -euo pipefail
+          OUT="build/ios/iphonesimulator"
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          cands = []
+          for runtime, devices in data.get("devices", {}).items():
+              if "iOS" not in runtime:
+                  continue
+              for dev in devices:
+                  if dev.get("isAvailable") and dev.get("name", "").startswith("iPhone"):
+                      cands.append((runtime, dev["name"], dev["udid"]))
+          cands.sort()
+          print(cands[-1][2] if cands else "")
+          ')
+          if [ -z "$UDID" ]; then
+            echo "No available iPhone simulator found"
+            xcrun simctl list devices available
+            exit 1
+          fi
+          echo "Using simulator UDID: $UDID"
+          echo "$UDID" > "$OUT/simulator-udid.txt"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$OUT/Runner.app"
+          xcrun simctl launch "$UDID" com.xiaobaokeji.xbpShell | tee "$OUT/launch.out"
+          sleep 12
+          xcrun simctl io "$UDID" screenshot "$OUT/ios-home.png"
+          if xcrun simctl spawn "$UDID" launchctl list | grep -q "com.xiaobaokeji.xbpShell"; then
+            echo "APP_PROCESS_ALIVE"
+          else
+            echo "APP_PROCESS_NOT_FOUND"
+            xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "Runner"' | tail -120 || true
+            exit 1
+          fi
+
+      - name: Upload simulator smoke artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiaobaopu-own-shell-ios-simulator-${{ github.run_number }}
+          path: |
+            own_shell/build/ios/iphonesimulator/Runner.app
+            own_shell/build/ios/iphonesimulator/ios-home.png
+            own_shell/build/ios/iphonesimulator/launch.out
+            own_shell/build/ios/iphonesimulator/simulator-udid.txt
+          if-no-files-found: warn
+          retention-days: 14
