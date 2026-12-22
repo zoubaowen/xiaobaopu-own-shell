@@ -16,7 +16,8 @@
 
 仓库已提供 workflow：`.github/workflows/own-shell-ios.yml`。
 
-- **免费额度**：GitHub 公开仓库使用 GitHub 托管 Runner（含 `macos-latest`）免费；私有仓库会消耗账户免费额度，且 macOS 按倍率计费，请先在 GitHub 账单页确认额度。
+- **免费额度**：GitHub 公开仓库使用 GitHub 托管 Runner 免费；私有仓库会消耗账户免费额度，且 macOS 按倍率计费，请先在 GitHub 账单页确认额度。
+- **Runner 选择**：workflow 使用 `macos-15-intel`（Intel x64）。2026-12 实测首次用 `macos-latest`（GitHub 已指向 macOS 26 arm64）时，等待约 15 分钟后因“macOS arm64 容量限制、未能被托管 Runner 获取”而失败；改用 Intel 标签避免该队列。
 - **触发方式**：
   1. 把仓库推到 GitHub（默认分支为 `main` 或 `master`）；
   2. 在仓库 **Actions → own_shell iOS unsigned build → Run workflow** 手动运行；
@@ -34,7 +35,7 @@
 - 静态库已通过 `ios/Flutter/OwnCore.xcconfig` 自动注入链接参数（Debug/Release 两个 xcconfig 都 include 它）：真机切片用 `libxiaobaopu_core_device.a`，模拟器切片用 `libxiaobaopu_core_sim.a`，并链接 `Security` / `SystemConfiguration` / `CoreFoundation` / `libiconv`。这样 CI 无需手工改 Xcode 工程即可链接。
 - 构建静态库时脚本设置了 `CARGO_PROFILE_RELEASE_STRIP=none`，避免裁剪 FRB 导出符号导致 App 链接失败。
 - 若 workflow 的 `channel: stable` 下载的 Flutter 版本与项目不兼容，可在 workflow 里改为 `flutter-version: '3.50.0'` 固定版本。
-- **尚未在 GitHub 上实际跑过**：本机没有把代码推到 GitHub，也没有执行云端构建；以上为配置和静态检查结果（YAML、bash 语法、Windows 侧 analyze/test/构建）。首次云端运行可能需要按日志微调 framework 链接参数或 Flutter 版本。
+- **GitHub 实际运行记录**：已推送到 <https://github.com/zoubaowen/xiaobaopu-own-shell>；首次运行（run 50931623027，`macos-latest`）未进入任何步骤，因 arm64 托管 Runner 容量不足排队失败；已改用 `macos-15-intel` 重新触发。后续真实编译/链接日志见 Actions 页面；可能仍需按日志微调 Flutter 版本或 framework 链接参数。
 
 ## 在 Mac 上构建
 

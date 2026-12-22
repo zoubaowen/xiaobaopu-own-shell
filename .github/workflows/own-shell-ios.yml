@@ -25,7 +25,8 @@ concurrency:
 jobs:
   ios-unsigned-build:
     name: iOS 免签名编译（macOS 云端 Runner）
-    runs-on: macos-latest
+    # 用 Intel x64 托管 Runner；macos-latest 目前指向 macOS arm64，免费队列容量紧张时容易长时间排队甚至获取失败。
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - name: Checkout
