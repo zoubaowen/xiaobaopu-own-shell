@@ -38,6 +38,7 @@ cargo build --release --target aarch64-apple-ios-sim
 cargo build --release --target x86_64-apple-ios
 
 rm -rf "$BUILD_TMP" "$OUT_DIR/XiaobaopuCore.xcframework"
+mkdir -p "$BUILD_TMP" "$OUT_DIR"
 SIM_ARM64_LIB="$CORE_DIR/target/aarch64-apple-ios-sim/release/libxiaobaopu_core.a"
 SIM_X64_LIB="$CORE_DIR/target/x86_64-apple-ios/release/libxiaobaopu_core.a"
 
