@@ -159,8 +159,22 @@ class _OwnShelfPageState extends State<OwnShelfPage> {
     }
   }
 
+  void _openOpds() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const OwnOpdsPage()),
+    );
+  }
+
+  void _openSources() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const OwnSourcesPage()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    // 手机窄屏：只保留搜索图标，其余入口收进「更多」菜单，避免标题被挤成「小...」。
+    final compactActions = MediaQuery.sizeOf(context).width < 560;
     return Scaffold(
       appBar: AppBar(
         title: const Text('小宝噗 · 自研书架'),
@@ -176,35 +190,58 @@ class _OwnShelfPageState extends State<OwnShelfPage> {
                     ),
             icon: const Icon(Icons.search),
           ),
-          IconButton(
-            tooltip: '在线书库（OPDS）',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const OwnOpdsPage()),
+          if (compactActions)
+            PopupMenuButton<String>(
+              tooltip: '更多',
+              onSelected: (value) {
+                switch (value) {
+                  case 'opds':
+                    _openOpds();
+                  case 'sources':
+                    _openSources();
+                  case 'txt':
+                    unawaited(_importBook(epub: false));
+                  case 'epub':
+                    unawaited(_importBook(epub: true));
+                  case 'refresh':
+                    unawaited(_reload());
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'opds', child: Text('在线书库（OPDS）')),
+                PopupMenuItem(value: 'sources', child: Text('书源引擎')),
+                PopupMenuItem(value: 'txt', child: Text('导入 TXT')),
+                PopupMenuItem(value: 'epub', child: Text('导入 EPUB')),
+                PopupMenuItem(value: 'refresh', child: Text('刷新')),
+              ],
+            )
+          else ...[
+            IconButton(
+              tooltip: '在线书库（OPDS）',
+              onPressed: _openOpds,
+              icon: const Icon(Icons.cloud_outlined),
             ),
-            icon: const Icon(Icons.cloud_outlined),
-          ),
-          IconButton(
-            tooltip: '书源引擎',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const OwnSourcesPage()),
+            IconButton(
+              tooltip: '书源引擎',
+              onPressed: _openSources,
+              icon: const Icon(Icons.public),
             ),
-            icon: const Icon(Icons.public),
-          ),
-          IconButton(
-            tooltip: '导入 TXT',
-            onPressed: _busy ? null : () => _importBook(epub: false),
-            icon: const Icon(Icons.text_snippet_outlined),
-          ),
-          IconButton(
-            tooltip: '导入 EPUB',
-            onPressed: _busy ? null : () => _importBook(epub: true),
-            icon: const Icon(Icons.auto_stories_outlined),
-          ),
-          IconButton(
-            tooltip: '刷新',
-            onPressed: _busy ? null : _reload,
-            icon: const Icon(Icons.refresh),
-          ),
+            IconButton(
+              tooltip: '导入 TXT',
+              onPressed: _busy ? null : () => _importBook(epub: false),
+              icon: const Icon(Icons.text_snippet_outlined),
+            ),
+            IconButton(
+              tooltip: '导入 EPUB',
+              onPressed: _busy ? null : () => _importBook(epub: true),
+              icon: const Icon(Icons.auto_stories_outlined),
+            ),
+            IconButton(
+              tooltip: '刷新',
+              onPressed: _busy ? null : _reload,
+              icon: const Icon(Icons.refresh),
+            ),
+          ],
         ],
       ),
       body: _buildBody(context),

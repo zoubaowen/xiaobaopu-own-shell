@@ -41,7 +41,11 @@
   - 构建日志：`✓ Built build/ios/iphoneos/Runner.app (18.2MB)`；Artifact：`xiaobaopu-own-shell-ios-unsigned-2`（8,009,836 字节，保留 14 天）。
   - 下载后的 `Runner.app` 已校验：`Runner` 为 Mach-O arm64（cputype 16777228），`Info.plist`：显示名 `小宝噗·自研独立版`、Bundle 名 `小宝噗`、Bundle ID `com.xiaobaokeji.xbpShell`、版本 `0.19.0 (19)`、`MinimumOSVersion 15.0`、`UIBackgroundModes ['audio']`、SDK `iphoneos18.5`。
   - 本地产物：`dist/xiaobaopu-own-shell-v0.19.0/xiaobaopu-own-shell-v0.19.0-ios-unsigned.zip`（7.5 MB，SHA-256 `c2271148c7e15117416d914e4e783f67d3e4a8e51c9705c4741e5dd41dea9627`，含 62 个条目）。
-  - 限制：该产物**未签名**，只能证明编译/链接通过，不能直接安装到 iPhone、不能上架；真机仍需 Apple Developer 签名；也没有在真机或模拟器上运行验证功能。
+  - 模拟器运行冒烟：run 50939003398 中 `flutter build ios --simulator --no-codesign`、`xcrun simctl boot/install/launch`、截图与上传全部成功（该 run 在收尾清理阶段被主动取消，故最终状态显示 cancelled，但上述步骤结论均为 success、Artifact 已生成）。
+    - 启动日志：`com.xiaobaokeji.xbpShell: 35589`（模拟器 UDID 719BA7E6-D62E-4C2E-9DF3-5BDDC81415B9）
+    - 截图 `ios-home.png`（750×1334）显示 iOS 模拟器中「自研书架还是空的」空书架页、导入 TXT / 导入 EPUB 按钮，说明 Flutter UI 已渲染、自研核心 FFI 初始化与 `/api/v1/local/books` 请求成功返回空列表（否则会显示错误页）。
+    - 截图暴露窄屏问题：书架 AppBar 6 个图标把标题挤成「小...」；v0.20.0 已改为窄屏保留搜索图标 +「更多」菜单，后续 run 验证。
+  - 限制：未签名产物只能证明编译/链接通过，不能直接安装到 iPhone、不能上架；真机仍需 Apple Developer 签名；模拟器冒烟只验证了首屏，听书/导入/书源等未在 iOS 上逐项操作。
 
 ## 在 Mac 上构建
 

@@ -8,7 +8,7 @@ Dart 业务代码/页面/服务，也**不加载**原作者 `fqapi_core`；只�
 - 自研核心动态库 `xiaobaopu_core.dll`（Windows）/ `libxiaobaopu_core.so`（Android）/
   iOS 静态库 `libxiaobaopu_core.a`（需在 Mac 上构建并链接进 Runner，见 `ios/README-IOS.md`）
 
-## 当前 MVP 功能（v0.19.0）
+## 当前 MVP 功能（v0.20.0）
 
 - 本地书架列表（数据来自自研核心 `/api/v1/local/books`）；支持删除本地书、按书名/作者/章节名/正文搜索（核心检索，最多 100 条，点击结果直达书籍或章节）；**书架顶部「继续阅读」**读取核心进度列表（按更新时间优先），点击直达上次章节；
   **书架按最近阅读排序**（有进度的优先，其余保持原顺序）；删除本地书时同时清理该书的
@@ -48,7 +48,8 @@ Dart 业务代码/页面/服务，也**不加载**原作者 `fqapi_core`；只�
 - 品牌图标：Android 各密度 `ic_launcher.png` 与 Windows `app_icon.ico` 已换为小宝噗品牌图标；
   Windows 文件属性 FileDescription/ProductName 为 `Xiaobaopu Own Shell`；
   Android 主 Manifest 增加 `INTERNET` 权限（书源/OPDS 在线请求在 release 构建也需要）
-- **iOS 版本起点（v0.19.0）**：已生成 `ios/` 平台工程、品牌名 `小宝噗·自研独立版`、15 个尺寸
+- **手机窄屏优化（v0.20.0）**：书架页宽度小于 560 时只保留搜索图标，OPDS/书源/导入 TXT/导入 EPUB/刷新收进「更多」弹出菜单，避免 iOS 窄屏书名标题被挤成「小...」
+- **iOS 版本起点（v0.19.0 起）**：已生成 `ios/` 平台工程、品牌名 `小宝噗·自研独立版`、15 个尺寸
   品牌 AppIcon、`UIBackgroundModes=audio`、`flutter_tts` iOS 音频会话配置、
   `OwnCoreClient` iOS 静态库 `ExternalLibrary.process` 接入分支、Mac 构建说明与核心构建脚本；
   **仅在 Windows 完成工程生成与静态检查，尚未在 Mac/Xcode 编译、签名或真机验证**
