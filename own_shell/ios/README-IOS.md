@@ -35,7 +35,13 @@
 - 静态库已通过 `ios/Flutter/OwnCore.xcconfig` 自动注入链接参数（Debug/Release 两个 xcconfig 都 include 它）：真机切片用 `libxiaobaopu_core_device.a`，模拟器切片用 `libxiaobaopu_core_sim.a`，并链接 `Security` / `SystemConfiguration` / `CoreFoundation` / `libiconv`。这样 CI 无需手工改 Xcode 工程即可链接。
 - 构建静态库时脚本设置了 `CARGO_PROFILE_RELEASE_STRIP=none`，避免裁剪 FRB 导出符号导致 App 链接失败。
 - 若 workflow 的 `channel: stable` 下载的 Flutter 版本与项目不兼容，可在 workflow 里改为 `flutter-version: '3.50.0'` 固定版本。
-- **GitHub 实际运行记录**：已推送到 <https://github.com/zoubaowen/xiaobaopu-own-shell>；首次运行（run 50931623027，`macos-latest`）未进入任何步骤，因 arm64 托管 Runner 容量不足排队失败；已改用 `macos-15-intel` 重新触发。后续真实编译/链接日志见 Actions 页面；可能仍需按日志微调 Flutter 版本或 framework 链接参数。
+- **GitHub 实际运行记录（2026-12-22）**：已推送到 <https://github.com/zoubaowen/xiaobaopu-own-shell>。
+  - 首次运行 run 50931623027（`macos-latest`，当时指向 macOS 26 arm64）未进入任何步骤，因 arm64 托管 Runner 容量不足排队约 15 分钟后获取失败。
+  - 改用 `macos-15-intel` 后 run **50934203687** 成功：<https://github.com/zoubaowen/xiaobaopu-own-shell/actions/runs/50934203687>。全部步骤成功（Xcode 16.4；`flutter pub get`、`dart analyze`、`flutter test`、自研核心真机静态库构建、`flutter build ios --release --no-codesign`、上传 Artifact）。
+  - 构建日志：`✓ Built build/ios/iphoneos/Runner.app (18.2MB)`；Artifact：`xiaobaopu-own-shell-ios-unsigned-2`（8,009,836 字节，保留 14 天）。
+  - 下载后的 `Runner.app` 已校验：`Runner` 为 Mach-O arm64（cputype 16777228），`Info.plist`：显示名 `小宝噗·自研独立版`、Bundle 名 `小宝噗`、Bundle ID `com.xiaobaokeji.xbpShell`、版本 `0.19.0 (19)`、`MinimumOSVersion 15.0`、`UIBackgroundModes ['audio']`、SDK `iphoneos18.5`。
+  - 本地产物：`dist/xiaobaopu-own-shell-v0.19.0/xiaobaopu-own-shell-v0.19.0-ios-unsigned.zip`（7.5 MB，SHA-256 `c2271148c7e15117416d914e4e783f67d3e4a8e51c9705c4741e5dd41dea9627`，含 62 个条目）。
+  - 限制：该产物**未签名**，只能证明编译/链接通过，不能直接安装到 iPhone、不能上架；真机仍需 Apple Developer 签名；也没有在真机或模拟器上运行验证功能。
 
 ## 在 Mac 上构建
 

@@ -54,7 +54,9 @@ Dart 业务代码/页面/服务，也**不加载**原作者 `fqapi_core`；只�
   **仅在 Windows 完成工程生成与静态检查，尚未在 Mac/Xcode 编译、签名或真机验证**
 - **GitHub Actions macOS 免费 Runner 工作流**：`.github/workflows/own-shell-ios.yml`，
   在云端 macOS 上构建自研核心静态库并 `flutter build ios --release --no-codesign`，
-  上传未签名 `Runner.app`（仅编译验证，不能直接装 iPhone/上架；尚未在 GitHub 实际运行）
+  上传未签名 `Runner.app`（仅编译验证，不能直接装 iPhone/上架）。已在 <https://github.com/zoubaowen/xiaobaopu-own-shell>
+  用 `macos-15-intel` 实际跑通：run 50934203687，Xcode 16.4，产出 18.2 MB 未签名 `Runner.app`
+  （已打包为 `xiaobaopu-own-shell-v0.19.0-ios-unsigned.zip`）；真机仍需 Apple 开发者签名
 
 ## 构建
 
